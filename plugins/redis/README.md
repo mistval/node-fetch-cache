@@ -40,13 +40,23 @@ Options:
 
 ## Testing
 
-A docker instance of Redis may be started as follows:
+The test suite requires local `httpbin` and Redis containers:
 
 ```sh
-docker run -p 6379:6379 redis 
+docker run -p 3000:80 -d kennethreitz/httpbin
+docker run -p 6379:6379 -d redis
 ```
 
-Using the local instance of redis does not require the path or host/port to be specified.
+Using the local instance of Redis does not require the path or host/port to be specified.
+
+To run the tests:
+
+```sh
+npm install
+npm test
+```
+
+To test against local changes in the root `node-fetch-cache` package, first build and link it from the repository root (`npm install && npm run tsc && npm run buildcjs && npm link`), then run `npm link node-fetch-cache` in this directory before `npm test`.
 
 ## Metadata
 

@@ -2,7 +2,7 @@ import fs from 'fs';
 import crypto from 'crypto';
 import assert from 'assert';
 import { Buffer } from 'buffer';
-import { Request as NodeFetchRequestType, Headers } from 'node-fetch';
+import type { Request as NodeFetchRequestType } from 'node-fetch';
 import type { FetchInit, FetchResource } from '../types.js';
 import { FormData } from '../types.js';
 import { getNodeFetch } from './node_fetch_imports.js';
@@ -78,7 +78,7 @@ async function getRequestCacheKeyJson(request: NodeFetchRequestType) {
 }
 
 export async function calculateCacheKey(resource: FetchResource, init?: FetchInit) {
-  const { NodeFetchRequest } = await getNodeFetch();
+  const { NodeFetchRequest, Headers } = await getNodeFetch();
   const resourceCacheKeyJson = resource instanceof NodeFetchRequest
     ? await getRequestCacheKeyJson(resource)
     : { url: resource, body: undefined };

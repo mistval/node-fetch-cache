@@ -1,0 +1,24 @@
+services:
+  app:
+    image: mcr.microsoft.com/devcontainers/javascript-node:26
+    volumes:
+      - ..:/workspaces/node-fetch-cache:cached
+      - antigravity-session-cache:/home/node/.gemini
+      - node-modules:/workspaces/node-fetch-cache/node_modules
+    command: sleep infinity
+
+  httpbin:
+    image: kennethreitz/httpbin
+    command: ["gunicorn", "-b", "0.0.0.0:3000", "httpbin:app", "-k", "gevent"]
+    restart: unless-stopped
+    network_mode: service:app
+
+  redis:
+    image: redis
+    restart: unless-stopped
+    network_mode: service:app
+
+volumes:
+  antigravity-session-cache:
+    external: true
+  node-modules:

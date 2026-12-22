@@ -1,0 +1,19 @@
+{
+  "name": "Antigravity Sandbox",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "app",
+  "workspaceFolder": "/workspaces/node-fetch-cache",
+  "remoteUser": "node",
+  "initializeCommand": "docker volume create antigravity-session-cache",
+  "customizations": {
+    "vscode": {
+      "extensions": ["Google.google-antigravity"],
+      "settings": {
+        "google.antigravity.enableTerminalSandbox": false,
+        "google.antigravity.toolPermission": "proceed",
+        "google.antigravity.allowNonWorkspaceAccess": false
+      }
+    }
+  },
+  "postCreateCommand": "sudo apt update && sudo apt install -y ripgrep && sudo chown -R node:node /home/node/.gemini && sudo chown -R node:node ${containerWorkspaceFolder}/node_modules && npm install && npm run tsc && npm run buildcjs && npm link && (cd plugins/redis && npm install && npm link --no-save node-fetch-cache)"
+}

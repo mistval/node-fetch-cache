@@ -235,6 +235,28 @@ describe('Header tests', () => {
       standardFetchResponse.headers.has('content-length'),
     );
   });
+
+  it('Includes header values in cache key when using Header class instance', async () => {
+    const headers1 = new Headers({ a: 'b' });
+    const headers2 = new Headers({ a: 'b' }); // same as above
+    const headers3 = new Headers({ c: 'd' });
+
+    const res1 = await defaultCachedFetch(TWO_HUNDRED_URL, {
+      headers: headers1,
+    });
+
+    const res2 = await defaultCachedFetch(TWO_HUNDRED_URL, {
+      headers: headers2,
+    });
+
+    const res3 = await defaultCachedFetch(TWO_HUNDRED_URL, {
+      headers: headers3,
+    });
+
+    assert(res1.isCacheMiss);
+    assert(!res2.isCacheMiss);
+    assert(res3.isCacheMiss);
+  });
 }).timeout(10_000);
 
 describe('Cache tests', () => {

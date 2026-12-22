@@ -12,6 +12,8 @@ async function createNFCResponseClass() {
   assert(responseInternalSymbol, 'Failed to get node-fetch responseInternalSymbol');
 
   return class NFCResponse extends NodeFetchResponse {
+    public readonly isCacheMiss: boolean;
+
     static serializeMetaFromNodeFetchResponse(response: NodeFetchResponseType): NFCResponseMetadata {
       const metaData = {
         url: response.url,
@@ -40,7 +42,6 @@ async function createNFCResponseClass() {
         },
         async () => undefined,
         false,
-        true,
       );
     }
 
@@ -54,12 +55,13 @@ async function createNFCResponseClass() {
       },
       public readonly ejectFromCache: () => Promise<unknown>,
       public readonly returnedFromCache: boolean,
-      public readonly isCacheMiss = false,
     ) {
       super(
         Readable.from(bodyStream),
         metaData as any, // eslint-disable-line @typescript-eslint/no-unsafe-argument
       );
+
+      this.isCacheMiss = !returnedFromCache;
     }
   }
 }

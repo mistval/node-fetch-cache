@@ -1,0 +1,112 @@
+name: Publish to npm
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  publish_core:
+    if: startsWith(github.event.release.tag_name, 'v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+
+    services:
+      httpbin:
+        image: kennethreitz/httpbin
+        ports:
+          - 3000:80
+
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use Node.js 24.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+      - name: Ensure npm supports Trusted Publishing
+        run: npm install -g npm@latest
+      - name: Verify release tag matches package.json version
+        env:
+          TAG_NAME: ${{ github.event.release.tag_name }}
+        run: |
+          TAG_VERSION="${TAG_NAME#v}"
+          PKG_VERSION="$(node -p "require('./package.json').version")"
+          if [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
+            echo "Release tag version ($TAG_VERSION) does not match package.json version ($PKG_VERSION)"
+            exit 1
+          fi
+      - run: npm ci
+      - name: Publish node-fetch-cache to npm
+        env:
+          IS_PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          if [ "$IS_PRERELEASE" = "true" ]; then
+            npm publish --provenance --tag next
+          else
+            npm publish --provenance
+          fi
+
+  publish_redis:
+    if: startsWith(github.event.release.tag_name, 'redis-v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+
+    services:
+      httpbin:
+        image: kennethreitz/httpbin
+        ports:
+          - 3000:80
+      redis:
+        image: redis
+        ports:
+          - 6379:6379
+
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use Node.js 24.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+      - name: Ensure npm supports Trusted Publishing
+        run: npm install -g npm@latest
+      - name: Verify release tag matches plugins/redis/package.json version
+        env:
+          TAG_NAME: ${{ github.event.release.tag_name }}
+        run: |
+          TAG_VERSION="${TAG_NAME#redis-v}"
+          PKG_VERSION="$(node -p "require('./plugins/redis/package.json').version")"
+          if [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
+            echo "Release tag version ($TAG_VERSION) does not match plugins/redis/package.json version ($PKG_VERSION)"
+            exit 1
+          fi
+      # Root dependencies provide rollup, which plugins/redis's buildcjs script invokes.
+      - run: npm ci
+      - run: npm ci
+        working-directory: plugins/redis
+      - name: Publish @node-fetch-cache/redis to npm
+        working-directory: plugins/redis
+        env:
+          IS_PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          if [ "$IS_PRERELEASE" = "true" ]; then
+            npm publish --provenance --access public --tag next
+          else
+            npm publish --provenance --access public
+          fi
+
+  unsupported_tag:
+    if: "!startsWith(github.event.release.tag_name, 'v') && !startsWith(github.event.release.tag_name, 'redis-v')"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail on unsupported release tag
+        env:
+          TAG_NAME: ${{ github.event.release.tag_name }}
+        run: |
+          echo "Unsupported release tag '$TAG_NAME'. Expected 'v<version>' (node-fetch-cache) or 'redis-v<version>' (@node-fetch-cache/redis)."
+          exit 1
